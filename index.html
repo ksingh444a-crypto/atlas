@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AttendSmart – College Attendance System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f4f3ef;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.22);
+    --text: #1a1a18;
+    --muted: #6b6b67;
+    --hint: #9b9b96;
+    --blue: #185FA5;
+    --blue-dark: #0C447C;
+    --blue-light: #E6F1FB;
+    --green: #3B6D11;
+    --green-light: #EAF3DE;
+    --green-mid: #639922;
+    --green-pale: #C0DD97;
+    --red: #A32D2D;
+    --red-light: #FCEBEB;
+    --red-pale: #F7C1C1;
+    --amber: #854F0B;
+    --amber-light: #FAEEDA;
+    --amber-pale: #FAC775;
+    --amber-mid: #BA7517;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; line-height: 1.6; }
+
+  /* ── LOGIN PAGE ── */
+  #login-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; }
+  .login-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-xl); padding: 2.5rem 2rem; width: 100%; max-width: 400px; box-shadow: var(--shadow); }
+  .login-logo { font-size: 26px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .login-logo span { color: var(--blue); }
+  .login-sub { font-size: 13px; color: var(--muted); margin-bottom: 2rem; }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--muted); }
+  .form-group input, .form-group select { width: 100%; padding: 9px 12px; border: 0.5px solid var(--border-md); border-radius: var(--radius); font-family: inherit; font-size: 14px; background: var(--surface2); color: var(--text); outline: none; transition: border-color 0.15s; }
+  .form-group input:focus { border-color: var(--blue); }
+  .login-btn { width: 100%; padding: 10px; background: var(--blue); color: white; border: none; border-radius: var(--radius); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer; transition: background 0.15s; margin-top: 0.5rem; }
+  .login-btn:hover { background: var(--blue-dark); }
+  .login-hint { font-size: 12px; color: var(--hint); text-align: center; margin-top: 1rem; }
+  .login-error { font-size: 13px; color: var(--red); text-align: center; margin-top: 0.5rem; display: none; }
+
+  /* ── APP SHELL ── */
+  #app { display: none; min-height: 100vh; }
+  .topbar { background: var(--surface); border-bottom: 0.5px solid var(--border); padding: 0 1.5rem; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .logo { font-size: 18px; font-weight: 600; color: var(--text); }
+  .logo span { color: var(--blue); }
+  .topbar-right { display: flex; align-items: center; gap: 1rem; }
+  .teacher-info { font-size: 13px; color: var(--muted); }
+  .logout-btn { font-size: 13px; padding: 5px 12px; border: 0.5px solid var(--border-md); border-radius: var(--radius); cursor: pointer; background: transparent; color: var(--muted); font-family: inherit; }
+  .logout-btn:hover { background: var(--surface2); }
+  .clock { font-size: 13px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  .nav { background: var(--surface); border-bottom: 0.5px solid var(--border); padding: 0 1.5rem; display: flex; gap: 0; overflow-x: auto; }
+  .nav-item { padding: 12px 18px; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: color 0.15s; }
+  .nav-item.active { color: var(--blue); border-bottom-color: var(--blue); }
+  .nav-item:hover { color: var(--text); }
+
+  .main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+
+  /* ── VIEWS ── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── METRICS ── */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.25rem; }
+  .metric { background: var(--surface2); border-radius: var(--radius); padding: 1rem 1.25rem; }
+  .metric-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .metric-value { font-size: 26px; font-weight: 600; color: var(--text); }
+  .metric-sub { font-size: 12px; color: var(--hint); margin-top: 2px; }
+
+  /* ── CARD ── */
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 10px; }
+  .card-title { font-size: 15px; font-weight: 600; }
+
+  /* ── BUTTONS ── */
+  .btn { padding: 7px 16px; font-size: 13px; font-weight: 500; border-radius: var(--radius); cursor: pointer; border: 0.5px solid var(--border-md); background: var(--surface2); color: var(--text); font-family: inherit; transition: background 0.15s; }
+  .btn:hover { background: var(--surface); }
+  .btn-primary { background: var(--blue); color: white; border-color: var(--blue); }
+  .btn-primary:hover { background: var(--blue-dark); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+  /* ── CONTROLS ── */
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  select, input[type="text"], input[type="date"] { padding: 7px 10px; border: 0.5px solid var(--border-md); border-radius: var(--radius); font-family: inherit; font-size: 13px; background: var(--surface2); color: var(--text); outline: none; }
+  select:focus, input:focus { border-color: var(--blue); }
+
+  /* ── STUDENT GRID ── */
+  .bulk-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+  .bulk-bar span { font-size: 12px; color: var(--muted); }
+  .student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
+  .s-card { border: 0.5px solid var(--border); border-radius: var(--radius); padding: 12px; cursor: pointer; transition: all 0.15s; user-select: none; background: var(--surface); }
+  .s-card:hover { border-color: var(--border-md); box-shadow: var(--shadow); }
+  .s-card.present { background: var(--green-light); border-color: var(--green-mid); }
+  .s-card.absent  { background: var(--red-light);   border-color: #E24B4A; }
+  .s-card.late    { background: var(--amber-light);  border-color: var(--amber-mid); }
+  .s-name { font-size: 13px; font-weight: 500; }
+  .s-roll { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .s-badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 9px; border-radius: 20px; margin-top: 8px; background: var(--surface2); color: var(--muted); }
+  .s-card.present .s-badge { background: var(--green-pale); color: #27500A; }
+  .s-card.absent  .s-badge { background: var(--red-pale);   color: #791F1F; }
+  .s-card.late    .s-badge { background: var(--amber-pale);  color: #633806; }
+
+  /* ── TABLE ── */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 10px; font-size: 12px; font-weight: 600; color: var(--muted); border-bottom: 0.5px solid var(--border); white-space: nowrap; }
+  td { padding: 9px 10px; border-bottom: 0.5px solid var(--border); color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+
+  /* ── PILLS ── */
+  .pill { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 9px; border-radius: 20px; }
+  .p-green  { background: var(--green-pale); color: #27500A; }
+  .p-red    { background: var(--red-pale);   color: #791F1F; }
+  .p-amber  { background: var(--amber-pale);  color: #633806; }
+  .p-blue   { background: var(--blue-light);  color: var(--blue-dark); }
+  .p-gray   { background: var(--surface2);    color: var(--muted); }
+
+  /* ── PROGRESS BAR ── */
+  .pbar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; width: 70px; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .pbar-fill { height: 100%; border-radius: 3px; }
+
+  /* ── TOAST ── */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: #1a1a18; color: white; padding: 10px 18px; border-radius: var(--radius); font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 9999; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
+  .toast.show { opacity: 1; }
+
+  /* ── SECTION DIVIDER ── */
+  .divider { height: 0.5px; background: var(--border); margin: 1rem 0; }
+
+  /* ── PAGE HEADER ── */
+  .page-hd { margin-bottom: 1.25rem; }
+  .page-hd h1 { font-size: 20px; font-weight: 600; }
+  .page-hd p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  /* ── ATTENDANCE SUMMARY BAR ── */
+  .att-summary { display: flex; gap: 6px; align-items: center; margin-top: 1rem; margin-bottom: 0.5rem; }
+  .att-seg { height: 8px; border-radius: 4px; transition: width 0.4s; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .topbar { padding: 0 1rem; }
+    .main { padding: 1rem; }
+    .teacher-info { display: none; }
+  }
+  @media (max-width: 400px) {
+    .nav-item { padding: 10px 12px; font-size: 13px; }
+  }
+
+  /* ── PRINT STYLES ── */
+  @media print {
+    .topbar, .nav, .bulk-bar, .card-header .controls, .btn { display: none !important; }
+    body { background: white; }
+    .card { box-shadow: none; border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════ LOGIN PAGE ════════════ -->
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-logo">Attend<span>Smart</span></div>
+    <div class="login-sub">College Attendance Management System</div>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="username" placeholder="Enter username" value="teacher" />
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="password" placeholder="Enter password" value="1234" />
+    </div>
+    <div class="form-group">
+      <label>Department</label>
+      <select id="dept-select">
+        <option>Computer Science</option>
+        <option>Electronics</option>
+        <option>Mechanical</option>
+        <option>Civil</option>
+      </select>
+    </div>
+    <button class="login-btn" onclick="doLogin()">Login</button>
+    <div class="login-error" id="login-error">Invalid username or password.</div>
+    <div class="login-hint">Demo: username <strong>teacher</strong> / password <strong>1234</strong></div>
+  </div>
+</div>
+
+<!-- ════════════ MAIN APP ════════════ -->
+<div id="app">
+  <div class="topbar">
+    <div class="logo">Attend<span>Smart</span></div>
+    <div class="topbar-right">
+      <div class="clock" id="clock">--:--</div>
+      <div class="teacher-info" id="teacher-info">Prof. Demo Teacher</div>
+      <button class="logout-btn" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="nav">
+    <div class="nav-item active" onclick="switchView('take', this)">Take Attendance</div>
+    <div class="nav-item" onclick="switchView('records', this)">Records</div>
+    <div class="nav-item" onclick="switchView('report', this)">Report</div>
+    <div class="nav-item" onclick="switchView('students', this)">Students</div>
+  </div>
+
+  <div class="main">
+
+    <!-- ── TAKE ATTENDANCE ── -->
+    <div class="view active" id="view-take">
+      <div class="page-hd">
+        <h1>Take Attendance</h1>
+        <p>Click a student card to toggle status — cycles through Present → Absent → Late</p>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Total Students</div>
+          <div class="metric-value" id="m-total">24</div>
+          <div class="metric-sub">enrolled</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Present</div>
+          <div class="metric-value" style="color:var(--green)" id="m-present">0</div>
+          <div class="metric-sub" id="m-present-pct">0%</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Absent</div>
+          <div class="metric-value" style="color:var(--red)" id="m-absent">0</div>
+          <div class="metric-sub" id="m-absent-pct">0%</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Late</div>
+          <div class="metric-value" style="color:var(--amber)" id="m-late">0</div>
+          <div class="metric-sub" id="m-late-pct">0%</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="controls">
+            <select id="class-select" onchange="loadClass()">
+              <option value="CS101">CS101 – Data Structures</option>
+              <option value="CS201">CS201 – Algorithms</option>
+              <option value="MATH101">MATH101 – Calculus</option>
+              <option value="PHY101">PHY101 – Physics I</option>
+            </select>
+            <input type="date" id="att-date" />
+          </div>
+          <button class="btn btn-primary" onclick="saveAttendance()">Save Attendance</button>
+        </div>
+
+        <!-- visual summary bar -->
+        <div class="att-summary" id="att-bar-wrap" style="display:none;">
+          <div class="att-seg" id="bar-present" style="background:var(--green-mid);"></div>
+          <div class="att-seg" id="bar-absent"  style="background:#E24B4A;"></div>
+          <div class="att-seg" id="bar-late"    style="background:var(--amber-mid);"></div>
+          <div class="att-seg" id="bar-none"    style="background:var(--border);"></div>
+        </div>
+
+        <div class="bulk-bar">
+          <span>Mark all:</span>
+          <button class="btn btn-sm" onclick="markAll('present')">Present</button>
+          <button class="btn btn-sm" onclick="markAll('absent')">Absent</button>
+          <button class="btn btn-sm" onclick="markAll('late')">Late</button>
+          <button class="btn btn-sm" onclick="markAll('none')">Clear</button>
+          <input type="text" id="search-take" placeholder="Search…" oninput="filterGrid()" style="width:140px;margin-left:auto;" />
+        </div>
+
+        <div class="student-grid" id="student-grid"></div>
+      </div>
+    </div>
+
+    <!-- ── RECORDS ── -->
+    <div class="view" id="view-records">
+      <div class="page-hd">
+        <h1>Attendance Records</h1>
+        <p>View and review past attendance sessions</p>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="controls">
+            <select id="rec-class">
+              <option>CS101 – Data Structures</option>
+              <option>CS201 – Algorithms</option>
+            </select>
+            <input type="text" id="search-rec" placeholder="Search student…" oninput="filterRecords()" style="width:160px;" />
+          </div>
+          <button class="btn" onclick="window.print()">Print</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Roll No.</th>
+                <th>Student Name</th>
+                <th>Apr 14</th>
+                <th>Apr 15</th>
+                <th>Apr 16</th>
+                <th>Attended</th>
+                <th>Attendance %</th>
+              </tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── REPORT ── -->
+    <div class="view" id="view-report">
+      <div class="page-hd">
+        <h1>Attendance Report</h1>
+        <p>Semester summary and at-risk student analysis</p>
+      </div>
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Average Attendance</div>
+          <div class="metric-value" id="rpt-avg">—</div>
+          <div class="metric-sub">this semester</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Below 75%</div>
+          <div class="metric-value" style="color:var(--red);" id="rpt-low">—</div>
+          <div class="metric-sub" style="color:var(--red);">students at risk</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Perfect Attendance</div>
+          <div class="metric-value" style="color:var(--green);" id="rpt-perfect">—</div>
+          <div class="metric-sub" style="color:var(--green);">100% attendance</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Classes Held</div>
+          <div class="metric-value" id="rpt-classes">3</div>
+          <div class="metric-sub">this month</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Student Summary</div>
+          <div class="controls">
+            <input type="text" id="search-report" placeholder="Search…" oninput="filterReport()" style="width:150px;" />
+            <button class="btn" onclick="exportCSV()">Export CSV</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Roll No.</th><th>Name</th><th>Present</th><th>Absent</th><th>Late</th><th>Attendance %</th><th>Status</th></tr>
+            </thead>
+            <tbody id="report-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STUDENTS ── -->
+    <div class="view" id="view-students">
+      <div class="page-hd">
+        <h1>Student Directory</h1>
+        <p>All enrolled students</p>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="controls">
+            <input type="text" id="search-students" placeholder="Search by name or roll no…" oninput="filterStudents()" style="width:220px;" />
+          </div>
+          <span style="font-size:13px;color:var(--muted);" id="student-count">24 students</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Roll No.</th><th>Name</th><th>Email</th><th>Overall %</th></tr>
+            </thead>
+            <tbody id="students-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──
+const STUDENTS = [
+  {roll:'CS101001',name:'Aarav Sharma',   email:'aarav.sharma@college.edu'},
+  {roll:'CS101002',name:'Priya Singh',    email:'priya.singh@college.edu'},
+  {roll:'CS101003',name:'Rahul Verma',    email:'rahul.verma@college.edu'},
+  {roll:'CS101004',name:'Ananya Patel',   email:'ananya.patel@college.edu'},
+  {roll:'CS101005',name:'Karan Mehta',    email:'karan.mehta@college.edu'},
+  {roll:'CS101006',name:'Sneha Gupta',    email:'sneha.gupta@college.edu'},
+  {roll:'CS101007',name:'Arjun Kumar',    email:'arjun.kumar@college.edu'},
+  {roll:'CS101008',name:'Divya Nair',     email:'divya.nair@college.edu'},
+  {roll:'CS101009',name:'Rohan Joshi',    email:'rohan.joshi@college.edu'},
+  {roll:'CS101010',name:'Pooja Reddy',    email:'pooja.reddy@college.edu'},
+  {roll:'CS101011',name:'Vikram Das',     email:'vikram.das@college.edu'},
+  {roll:'CS101012',name:'Neha Khanna',    email:'neha.khanna@college.edu'},
+  {roll:'CS101013',name:'Amit Tiwari',    email:'amit.tiwari@college.edu'},
+  {roll:'CS101014',name:'Riya Iyer',      email:'riya.iyer@college.edu'},
+  {roll:'CS101015',name:'Suresh Pillai',  email:'suresh.pillai@college.edu'},
+  {roll:'CS101016',name:'Kavya Rao',      email:'kavya.rao@college.edu'},
+  {roll:'CS101017',name:'Deepak Mishra',  email:'deepak.mishra@college.edu'},
+  {roll:'CS101018',name:'Simran Kaur',    email:'simran.kaur@college.edu'},
+  {roll:'CS101019',name:'Nikhil Pandey',  email:'nikhil.pandey@college.edu'},
+  {roll:'CS101020',name:'Aditi Bhatt',    email:'aditi.bhatt@college.edu'},
+  {roll:'CS101021',name:'Mohit Soni',     email:'mohit.soni@college.edu'},
+  {roll:'CS101022',name:'Tanvi Jain',     email:'tanvi.jain@college.edu'},
+  {roll:'CS101023',name:'Yash Dubey',     email:'yash.dubey@college.edu'},
+  {roll:'CS101024',name:'Preeti Shah',    email:'preeti.shah@college.edu'},
+];
+
+const HISTORY = {
+  'Apr 14': ['present','absent','present','present','late','present','present','absent','present','present','late','present','absent','present','present','present','late','present','present','absent','present','present','late','present'],
+  'Apr 15': ['present','present','absent','present','present','late','present','present','absent','present','present','present','present','late','absent','present','present','present','present','present','absent','present','present','late'],
+};
+
+let attendance = {};
+const cycle = ['none','present','absent','late'];
+
+// ── LOGIN ──
+function doLogin() {
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value.trim();
+  const err = document.getElementById('login-error');
+  if (u === 'teacher' && p === '1234') {
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('teacher-info').textContent = 'Prof. ' + u.charAt(0).toUpperCase() + u.slice(1);
+    init();
+  } else {
+    err.style.display = 'block';
+  }
+}
+document.getElementById('password').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+function doLogout() {
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-page').style.display = 'flex';
+}
+
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(updateClock, 1000);
+
+// ── NAV ──
+function switchView(id, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  el.classList.add('active');
+  if (id === 'records') renderRecords();
+  if (id === 'report')  renderReport();
+  if (id === 'students') renderStudents();
+}
+
+// ── INIT ──
+function init() {
+  const today = new Date();
+  document.getElementById('att-date').valueAsDate = today;
+  renderGrid();
+  updateMetrics();
+  updateClock();
+}
+
+// ── GRID ──
+function renderGrid() {
+  const grid = document.getElementById('student-grid');
+  grid.innerHTML = '';
+  STUDENTS.forEach(s => {
+    const st = attendance[s.roll] || 'none';
+    const card = document.createElement('div');
+    card.className = 's-card ' + st;
+    card.id = 'card-' + s.roll;
+    card.setAttribute('data-name', s.name.toLowerCase());
+    card.innerHTML = `<div class="s-name">${s.name}</div><div class="s-roll">${s.roll}</div><div class="s-badge">${badgeLabel(st)}</div>`;
+    card.onclick = () => toggleStudent(s.roll);
+    grid.appendChild(card);
+  });
+}
+
+function badgeLabel(st) {
+  return {none:'Not marked', present:'Present', absent:'Absent', late:'Late'}[st];
+}
+
+function toggleStudent(roll) {
+  const cur = attendance[roll] || 'none';
+  attendance[roll] = cycle[(cycle.indexOf(cur)+1) % cycle.length];
+  const st = attendance[roll];
+  const card = document.getElementById('card-' + roll);
+  card.className = 's-card ' + st;
+  card.querySelector('.s-badge').textContent = badgeLabel(st);
+  updateMetrics();
+}
+
+function markAll(status) {
+  STUDENTS.forEach(s => { attendance[s.roll] = status; });
+  renderGrid();
+  updateMetrics();
+}
+
+function filterGrid() {
+  const q = document.getElementById('search-take').value.toLowerCase();
+  document.querySelectorAll('.s-card').forEach(c => {
+    c.style.display = c.getAttribute('data-name').includes(q) ? '' : 'none';
+  });
+}
+
+function updateMetrics() {
+  let p=0, a=0, l=0, total=STUDENTS.length;
+  STUDENTS.forEach(s => {
+    const st = attendance[s.roll];
+    if(st==='present') p++;
+    else if(st==='absent') a++;
+    else if(st==='late') l++;
+  });
+  document.getElementById('m-present').textContent = p;
+  document.getElementById('m-absent').textContent  = a;
+  document.getElementById('m-late').textContent    = l;
+  document.getElementById('m-present-pct').textContent = Math.round(p/total*100) + '%';
+  document.getElementById('m-absent-pct').textContent  = Math.round(a/total*100) + '%';
+  document.getElementById('m-late-pct').textContent    = Math.round(l/total*100) + '%';
+
+  // summary bar
+  const n = total - p - a - l;
+  const bar = document.getElementById('att-bar-wrap');
+  bar.style.display = 'flex';
+  document.getElementById('bar-present').style.width = (p/total*100)+'%';
+  document.getElementById('bar-absent').style.width  = (a/total*100)+'%';
+  document.getElementById('bar-late').style.width    = (l/total*100)+'%';
+  document.getElementById('bar-none').style.width    = (n/total*100)+'%';
+}
+
+// ── SAVE ──
+function saveAttendance() {
+  const unmarked = STUDENTS.filter(s => !attendance[s.roll] || attendance[s.roll]==='none').length;
+  if (unmarked > 0) { showToast(unmarked + ' students not yet marked!'); return; }
+  HISTORY['Apr 16'] = STUDENTS.map(s => attendance[s.roll]);
+  showToast('Attendance saved successfully for ' + STUDENTS.length + ' students!');
+}
+
+// ── RECORDS ──
+function renderRecords() {
+  const days = Object.keys(HISTORY);
+  const tbody = document.getElementById('records-body');
+  tbody.innerHTML = '';
+  STUDENTS.forEach((s,i) => {
+    let pCount = 0;
+    let cells = `<td>${s.roll}</td><td>${s.name}</td>`;
+    days.forEach(d => {
+      const st = HISTORY[d][i];
+      if(st==='present'||st==='late') pCount++;
+      const cls = st==='present'?'p-green':st==='absent'?'p-red':'p-amber';
+      cells += `<td><span class="pill ${cls}">${st.charAt(0).toUpperCase()}</span></td>`;
+    });
+    const pct = Math.round(pCount/days.length*100);
+    const pcls = pct>=75?'p-green':pct>=60?'p-amber':'p-red';
+    cells += `<td>${pCount}/${days.length}</td><td><span class="pill ${pcls}">${pct}%</span></td>`;
+    const tr = document.createElement('tr');
+    tr.innerHTML = cells;
+    tr.setAttribute('data-name', s.name.toLowerCase());
+    tbody.appendChild(tr);
+  });
+}
+
+function filterRecords() {
+  const q = document.getElementById('search-rec').value.toLowerCase();
+  document.querySelectorAll('#records-body tr').forEach(tr => {
+    tr.style.display = tr.getAttribute('data-name').includes(q) ? '' : 'none';
+  });
+}
+
+// ── REPORT ──
+function renderReport() {
+  const days = Object.keys(HISTORY);
+  const tbody = document.getElementById('report-body');
+  tbody.innerHTML = '';
+  let totalPct=0, lowCount=0, perfectCount=0;
+  STUDENTS.forEach((s,i) => {
+    let p=0, a=0, l=0;
+    days.forEach(d => {
+      const st = HISTORY[d][i];
+      if(st==='present') p++;
+      else if(st==='absent') a++;
+      else if(st==='late') l++;
+    });
+    const pct = Math.round((p+l)/days.length*100);
+    totalPct += pct;
+    if(pct<75) lowCount++;
+    if(pct===100) perfectCount++;
+    const color = pct>=75?'#639922':pct>=60?'#BA7517':'#E24B4A';
+    const pcls = pct>=75?'p-green':pct>=60?'p-amber':'p-red';
+    const status = pct>=75
+      ? '<span class="pill p-green">Regular</span>'
+      : pct>=60
+      ? '<span class="pill p-amber">Warning</span>'
+      : '<span class="pill p-red">Detained Risk</span>';
+    tbody.innerHTML += `<tr data-name="${s.name.toLowerCase()}">
+      <td>${s.roll}</td><td>${s.name}</td>
+      <td>${p}</td><td>${a}</td><td>${l}</td>
+      <td><div class="pbar"><div class="pbar-fill" style="width:${pct}%;background:${color};"></div></div><span class="pill ${pcls}">${pct}%</span></td>
+      <td>${status}</td></tr>`;
+  });
+  document.getElementById('rpt-avg').textContent     = Math.round(totalPct/STUDENTS.length) + '%';
+  document.getElementById('rpt-low').textContent     = lowCount;
+  document.getElementById('rpt-perfect').textContent = perfectCount;
+  document.getElementById('rpt-classes').textContent = days.length;
+}
+
+function filterReport() {
+  const q = document.getElementById('search-report').value.toLowerCase();
+  document.querySelectorAll('#report-body tr').forEach(tr => {
+    tr.style.display = tr.getAttribute('data-name').includes(q) ? '' : 'none';
+  });
+}
+
+// ── STUDENTS ──
+function renderStudents() {
+  const days = Object.keys(HISTORY);
+  const tbody = document.getElementById('students-body');
+  tbody.innerHTML = '';
+  STUDENTS.forEach((s,i) => {
+    let p=0;
+    days.forEach(d => { if(HISTORY[d][i]==='present'||HISTORY[d][i]==='late') p++; });
+    const pct = Math.round(p/days.length*100);
+    const pcls = pct>=75?'p-green':pct>=60?'p-amber':'p-red';
+    tbody.innerHTML += `<tr data-name="${s.name.toLowerCase()+s.roll.toLowerCase()}">
+      <td>${s.roll}</td><td>${s.name}</td>
+      <td style="color:var(--muted);">${s.email}</td>
+      <td><span class="pill ${pcls}">${pct}%</span></td></tr>`;
+  });
+}
+
+function filterStudents() {
+  const q = document.getElementById('search-students').value.toLowerCase();
+  let count=0;
+  document.querySelectorAll('#students-body tr').forEach(tr => {
+    const show = tr.getAttribute('data-name').includes(q);
+    tr.style.display = show ? '' : 'none';
+    if(show) count++;
+  });
+  document.getElementById('student-count').textContent = count + ' student' + (count!==1?'s':'');
+}
+
+// ── EXPORT CSV ──
+function exportCSV() {
+  const days = Object.keys(HISTORY);
+  let csv = 'Roll No,Name,Email,' + days.join(',') + ',Total Present,%\n';
+  STUDENTS.forEach((s,i) => {
+    let row = `${s.roll},${s.name},${s.email}`;
+    let p=0;
+    days.forEach(d => {
+      const st = HISTORY[d][i];
+      if(st==='present'||st==='late') p++;
+      row += ',' + st;
+    });
+    row += ',' + p + ',' + Math.round(p/days.length*100) + '%';
+    csv += row + '\n';
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'attendance_CS101.csv';
+  a.click();
+  showToast('CSV exported successfully!');
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
